@@ -18,7 +18,7 @@ loop:
   5. go to 1
 ```
 
-**Default `maxTurns = ∞`** (`AgentLoop.ts:26`). A non-converging model (keeps calling tools) keeps consuming tokens until the user hits stop. Used to be 50; changed to ∞ so complex tasks aren't cut off mid-flight.
+**Default `maxTurns = 50`** (configurable via ⚙ → Behavior; `0 = unlimited`). A non-converging model (keeps calling tools) consumes tokens until it hits the limit or the user hits stop.
 
 ## System prompt assembly
 
@@ -151,6 +151,8 @@ Anthropic cache token billing: `cache_read_input_tokens` charged at input rate (
 - `src/main/AgentLoop.ts` — ReAct loop + trim + compact
 - `src/main/engines.ts:91` — `DirectEngine.run`
 - `src/main/glm.ts` — provider + streaming
-- `src/main/tools.ts` — the 10 tools
+- `src/main/tools.ts` — the 11 built-in tools: `shell`, `read_file`, `write_file`, `edit_file`, `web_fetch`, `web_search`, `recall_memory`, `grep`, `glob`, `git_diff`, `dispatch_agent`
 
-See [[Tools-and-MCP]], [[Long-Term-Memory]].
+**Note**: `maxTurns` is now configurable (⚙ → Behavior, default 50, 0 = unlimited). Previously hardcoded to ∞ then 50.
+
+See [[Tools-and-MCP]], [[Long-Term-Memory]], [[Plugins]] (custom tools).

@@ -2,20 +2,21 @@
 
 # Tools + MCP
 
-The Direct engine has 10 built-in tools + auto-connects to MCP services configured on the system. Claude Code / Codex use their own CLI tooling, not this layer.
+The Direct engine has 11 built-in tools + auto-connects to MCP services configured on the system. Claude Code / Codex use their own CLI tooling, not this layer. KinetAios can also act as an **MCP server** (see [[MCP-Server]]).
 
-## 10 built-in tools
+## 11 built-in tools
 
 | Tool | Type | Purpose |
 |---|---|---|
 | `shell` | write | Run a shell command (cmd.exe on Windows, sh on Unix). **Asks for confirmation first** (unless setting `approval: 'never'`) |
-| `read_file` | read-only | Read file contents. Returns UTF-8 text |
+| `read_file` | read-only | Read file contents. Returns UTF-8 text (512KB limit, auto-detects encoding) |
 | `write_file` | write | Write a file (path + content direct, **the only correct way**; from a few KB to a few hundred KB in one shot) |
 | `edit_file` | write | Precise replace (`old_string` → `new_string`, optional `replace_all`) |
 | `grep` | read-only | Recursive content search. Returns matching lines + line numbers |
 | `glob` | read-only | List files by pattern (`**/*.ts`) |
-| `web_fetch` | read-only | Fetch a URL, return markdown-ized body |
-| `recall_memory` | read-only | FTS5 full-text search of history (`history` table) |
+| `web_fetch` | read-only | Fetch a URL, return markdown-ized body (via Jina Reader for clean extraction) |
+| `web_search` | read-only | Search the web via search engine, return titles + snippets + links |
+| `recall_memory` | read-only | Embedding-based semantic search of history, falls back to FTS5 keyword search |
 | `git_diff` | read-only | Read git diff (args: `file`, `ref`, `cached`). **No confirmation** (read-only) |
 | `dispatch_agent` | write | Dispatch a read-only sub-agent (own history, see [[Direct-Engine]]) |
 
@@ -125,6 +126,10 @@ If a stdio subprocess dies → auto-restart + re-`tools/list`. Available again o
 ### 🔌 button
 
 Main window's **🔌 MCP** button: lists connected services + each one's exposed tools. **Read-only display** — you can't edit configs here (edit `~/.claude.json` / `~/.codex/config.toml`, restart the app).
+
+### MCP Server (host mode)
+
+KinetAios can also act as an **MCP server**, exposing its tools to remote machines. This is configured in ⚙ → Advanced → MCP Server. See [[MCP-Server]] for the full documentation.
 
 ## Tool result truncation
 

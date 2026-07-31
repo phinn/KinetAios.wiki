@@ -24,6 +24,9 @@ Top-right **⚙** in the main window. Five sections.
 | Sandbox (Claude Code / Codex) | `readOnly` / `workspaceWrite` / `fullAccess`. Maps to `--permission-mode` (CC) / `-s` (Codex) |
 | Plan mode | On → engine is read-only (CC goes `plan` mode, Codex goes `read-only`) |
 | Enable CLI engines | Off by default. When on, scans PATH for `claude` / `codex` and adds them to the engine dropdown |
+| Max turns | Direct engine ReAct loop limit (default 50, 0 = unlimited) |
+| Voice input | Toggle voice input (VAD-based, default off). When on, 🎤 button appears in composer |
+| Close button behavior | `quit` / `minimize` (default) / `tray` |
 
 ## Pricing
 
@@ -39,9 +42,12 @@ Top-right **⚙** in the main window. Five sections.
 | Field | Description |
 |---|---|
 | Language | English / 简体中文 / 繁體中文 / 日本語. **Live switch** (no restart) |
-| Theme | dark (default) / light. **Live preview** (no flicker when toggling back and forth) |
+| Theme | dark (default) / light / aurora / serene / tahoe / sierra / seed / craft. **Live preview** |
+| Town style | `classic` / `minecraft` — Town View visual style |
+| Embedding API | Independent embedding endpoint (Base URL / API Key / Model). Defaults to main API. Ollama auto-switches to `nomic-embed-text` |
+| Budget | Cost budget: per-session limit + daily limit (optional, off by default) |
 
-i18n internals: [[i18n]].
+i18n internals: [[i18n]]. Embedding details: [[Long-Term-Memory]].
 
 ## Long-term memory
 
@@ -51,6 +57,28 @@ i18n internals: [[i18n]].
 | Import JSON | Accepts the above structure **or** a plain `string[]`. Dedupes by content. Returns `{ imported: N, skipped: N }` |
 
 Good for machine migration, backup, sharing across providers. See [[Long-Term-Memory]].
+
+## MCP Server (Advanced)
+
+| Field | Description |
+|---|---|
+| Enabled | Toggle the built-in MCP server (default off) |
+| Port | Listen port (default 18109) |
+| Token | Auth token (generate via button) |
+| Remote servers | List of remote MCP servers to connect to as client |
+
+See [[MCP-Server]] for the full MCP server documentation.
+
+## Model profiles
+
+Multiple complete LLM configurations (provider/URL/model/key) can be saved as **profiles**. Switch between them via the chat header dropdown. Each session remembers its active profile.
+
+| Feature | Description |
+|---|---|
+| Create profile | ⚙ → API → Save as new profile |
+| Edit profile | ⚙ → API → Edit existing profile |
+| Switch profile | Chat header dropdown (per-session) |
+| Protocol auto-link | Switching provider (Zhipu OpenAI ↔ Anthropic) auto-updates Base URL |
 
 ## Per-session vs global
 

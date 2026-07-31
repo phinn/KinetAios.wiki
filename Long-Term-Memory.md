@@ -101,10 +101,19 @@ Don't confuse them:
 
 | | `recall_memory` tool | Long-term memory |
 |---|---|---|
-| Source | `history` table (FTS5-indexed conversation text) | `memories` table (extracted facts) |
+| Source | `history` table (FTS5 + embedding-based semantic recall) | `memories` table (extracted facts) |
 | Trigger | Model invokes explicitly | Auto-injected every turn |
 | Use case | "How did we solve X last time?" | "Who is this user, what do they like" |
 | Volume | Every conversation | Only durable facts |
+
+### Embedding-based semantic recall (v1.1+)
+
+`recall_memory` now uses **embedding-based semantic search** as the primary recall method, falling back to FTS5 keyword search when embeddings are unavailable.
+
+- **Embedding model**: defaults to `embedding-3` (GLM Zhipu), configurable via ⚙ → Interface → Embedding API (independent from main LLM API)
+- **Ollama auto-switch**: when using Ollama as provider, embedding model auto-switches to `nomic-embed-text`
+- **Fallback**: if embedding API is not configured, `recall_memory` falls back to FTS5 keyword search
+- **Storage**: embeddings stored alongside FTS5 index in SQLite
 
 `recall_memory` details: [[Tools-and-MCP]].
 

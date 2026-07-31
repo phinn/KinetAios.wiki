@@ -101,10 +101,19 @@ trim / compact 时永远保留 `_memory` 消息;return 时 `dropTransient` 过�
 
 | | `recall_memory` 工具 | 长期记忆 |
 |---|---|---|
-| 来源 | `history` 表(FTS5 索引的对话原文) | `memories` 表(抽取出的 fact) |
+| 来源 | `history` 表(FTS5 + embedding 语义召回) | `memories` 表(抽取出的 fact) |
 | 触发 | 模型主动调 | 每轮自动注入 |
 | 用途 | 「我们之前怎么解决 X 的?」 | 「这个用户是谁、喜欢什么」 |
 | 数据量 | 所有对话 | 只挑持久事实 |
+
+### Embedding 语义召回(v1.1+)
+
+`recall_memory` 现在优先使用 **embedding 语义搜索**,无 embedding 时回退到 FTS5 关键词搜索。
+
+- **Embedding 模型**:默认 `embedding-3`(GLM 智谱),通过 ⚙ → 界面 → Embedding API 独立配置(与主 LLM API 分开)
+- **Ollama 自动切换**:使用 Ollama 作为 provider 时,embedding 模型自动切换为 `nomic-embed-text`
+- **回退**:未配置 embedding API 时,`recall_memory` 回退到 FTS5 关键词搜索
+- **存储**:embedding 与 FTS5 索引一起存在 SQLite 中
 
 `recall_memory` 详见 [[Tools-and-MCP]]。
 

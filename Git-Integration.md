@@ -110,9 +110,26 @@ The **⟳** button on the right of `.git-head` → refetches snapshot.
 
 Switching sessions (different cwd) → auto-refetch. Tab switching away and back → uses the existing snapshot (no refetch).
 
+## Action menu (v1.6.0+)
+
+The Git tab now includes a **command menu** for common git operations:
+
+| Action | Description |
+|---|---|
+| Stage all | `git add -A` |
+| Unstage all | `git reset` |
+| Commit | Opens a prompt for commit message, then `git commit -m` |
+| Pull | `git pull` |
+| Push | `git push` |
+| Fetch | `git fetch` |
+| Stash | `git stash` |
+| Discard | `git checkout -- .` (discard all working tree changes) |
+
+These run via the `shell` tool and may trigger the shell-confirm modal (depending on `approval` setting).
+
 ## Limitations
 
-- **Read-only**: you can't stage / commit / push here. To operate on git → ask the agent to use the `shell` tool in chat, or open the Files window to use system git GUI
+- ~~**Read-only**: you can't stage / commit / push here~~ — Now supported via the action menu (v1.6.0+)
 - **No submodule / worktree view**: only the current repo root
 - **commit log is capped at 20**: edit the main process `git log -20` number to see more
 - **Diff doesn't support binaries**: image changes, audio changes, etc. just show "Binary files differ"

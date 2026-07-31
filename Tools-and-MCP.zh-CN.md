@@ -2,20 +2,21 @@
 
 # 工具系统 + MCP
 
-Direct 引擎内置 10 个工具 + 自动接入系统配置的 MCP 服务。Claude Code / Codex 用各自 CLI 的工具,不走这套。
+Direct 引擎内置 11 个工具 + 自动接入系统配置的 MCP 服务。Claude Code / Codex 用各自 CLI 的工具,不走这套。KinetAios 还可作为 **MCP 服务端**(见 [[MCP-Server]])。
 
-## 10 个内置工具
+## 11 个内置工具
 
 | 工具 | 类型 | 用途 |
 |---|---|---|
 | `shell` | 写 | 跑 shell 命令(Windows 走 cmd.exe,Unix 走 sh)。**会先弹确认 modal**(除非 setting `approval: 'never'`) |
-| `read_file` | 只读 | 读文件内容。返回 UTF-8 文本 |
+| `read_file` | 只读 | 读文件内容。返回 UTF-8 文本(512KB 上限,自动检测编码) |
 | `write_file` | 写 | 写文件(path + content 直传,**唯一正确方式**;几 KB ~ 几百 KB 一次到位) |
 | `edit_file` | 写 | 精准替换(`old_string` → `new_string`,`replace_all` 可选) |
 | `grep` | 只读 | 递归内容搜索。返回匹配行 + 行号 |
 | `glob` | 只读 | 按模式列文件(`**/*.ts`) |
-| `web_fetch` | 只读 | 抓 URL,返回 markdown 化的正文 |
-| `recall_memory` | 只读 | FTS5 全文搜历史(`history` 表) |
+| `web_fetch` | 只读 | 抓 URL,返回 markdown 化正文(走 Jina Reader 去噪) |
+| `web_search` | 只读 | 搜索引擎搜索,返回标题 + 摘要 + 链接 |
+| `recall_memory` | 只读 | Embedding 语义召回历史,回退 FTS5 关键词搜索 |
 | `git_diff` | 只读 | 读 git diff(file / ref / cached 参数)。**不弹确认**(只读) |
 | `dispatch_agent` | 写 | 派发只读子 agent(独立 history,见 [[Direct-Engine]]) |
 
@@ -125,6 +126,10 @@ stdio 子进程挂了 → 自动重启 + 重新 `tools/list`。下一个 turn �
 ### 🔌 按钮
 
 主窗口底部 **🔌 MCP** 按钮点开:列出当前连接的 MCP 服务 + 每个服务暴露的工具。**只读展示**,不能在这里改配置(改 `~/.claude.json` / `~/.codex/config.toml`,重启 app)。
+
+### MCP Server(主机模式)
+
+KinetAios 还可作为 **MCP 服务端**,把本机工具暴露给远程机器。在 ⚙ → 高级 → MCP Server 配置。详见 [[MCP-Server]]。
 
 ## 工具结果截断
 

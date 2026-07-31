@@ -18,7 +18,7 @@ loop:
   5. 回到 1
 ```
 
-**默认 maxTurns = ∞**(`AgentLoop.ts:26`)。模型不收敛(一直 tool_call)会持续消耗,需手动点停止。原来是 50,改成 ∞ 是为了让复杂任务不被中途砍断。
+**默认 maxTurns = 50**(⚙ → 行为可配,`0 = 无限`)。模型不收敛(一直 tool_call)会持续消耗,到上限或用户点停止时结束。
 
 ## 系统提示拼装
 
@@ -151,6 +151,6 @@ Anthropic cache token 计费:`cache_read_input_tokens` 按 input 价算(实际 ~
 - `src/main/AgentLoop.ts` —— ReAct loop + trim + compact
 - `src/main/engines.ts:91` —— `DirectEngine.run`
 - `src/main/glm.ts` —— provider + 流式
-- `src/main/tools.ts` —— 10 个工具
+- `src/main/tools.ts` —— 11 个内置工具:`shell`、`read_file`、`write_file`、`edit_file`、`web_fetch`、`web_search`、`recall_memory`、`grep`、`glob`、`git_diff`、`dispatch_agent`
 
-详见 [[Tools-and-MCP]]、[[Long-Term-Memory]]。
+详见 [[Tools-and-MCP]]、[[Long-Term-Memory]]、[[Plugins]](自定义工具)。

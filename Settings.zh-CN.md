@@ -24,6 +24,9 @@
 | 沙箱(Claude Code / Codex) | `readOnly` / `workspaceWrite` / `fullAccess`。映射到 `--permission-mode`(CC)/ `-s`(Codex) |
 | 计划模式 | 开了 → 引擎只读不写(CC 走 `plan` mode,Codex 走 `read-only`) |
 | 启用 CLI 引擎 | 默认关。开了才会扫 PATH 找 `claude` / `codex`,把对应引擎选项加到下拉 |
+| 最大轮数 | Direct 引擎 ReAct 循环上限(默认 50,0 = 无限) |
+| 语音输入 | 开关语音输入(VAD 方案,默认关)。开了后输入栏出现 🎤 按钮 |
+| 关闭按钮行为 | `quit` / `minimize`(默认)/ `tray` |
 
 ## 价格
 
@@ -39,9 +42,12 @@
 | 字段 | 说明 |
 |---|---|
 | 语言 | English / 简体中文 / 繁體中文 / 日本語。**实时切换**(不用重启) |
-| 主题 | dark(默认)/ light。**实时预览**(切走再切回不丢) |
+| 主题 | dark(默认)/ light / aurora / serene / tahoe / sierra / seed / craft。**实时预览** |
+| 小镇风格 | `classic` / `minecraft` — 小镇视图视觉风格 |
+| Embedding API | 独立 embedding 端点(Base URL / API Key / Model)。默认跟随主 API。Ollama 自动切换为 `nomic-embed-text` |
+| 成本预算 | 每会话限额 + 每日限额(可选,默认关) |
 
-i18n 实现详见 [[i18n]]。
+i18n 实现详见 [[i18n]]。Embedding 详见 [[Long-Term-Memory]]。
 
 ## 长期记忆
 
@@ -51,6 +57,28 @@ i18n 实现详见 [[i18n]]。
 | 导入 JSON | 接受上面结构 **或** 纯 `string[]`。按 content 去重。返回 `{ imported: N, skipped: N }` |
 
 适合换机器迁移、备份、不同 provider 共享。详见 [[Long-Term-Memory]]。
+
+## MCP Server(高级)
+
+| 字段 | 说明 |
+|---|---|
+| 启用 | 开关内置 MCP 服务端(默认关) |
+| 端口 | 监听端口(默认 18109) |
+| Token | 认证 token(点按钮生成) |
+| 远程服务端 | 作为客户端连接的远程 MCP server 列表 |
+
+详见 [[MCP-Server]]。
+
+## 模型配置档
+
+可保存多套完整 LLM 配置(provider/URL/model/key)为**配置档**。通过聊天头部下拉切换。每个会话记住其激活的配置档。
+
+| 功能 | 说明 |
+|---|---|
+| 创建配置档 | ⚙ → API → 保存为新配置档 |
+| 编辑配置档 | ⚙ → API → 编辑已有配置档 |
+| 切换配置档 | 聊天头部下拉(每会话) |
+| 协议自动联动 | 切换 provider(智谱 OpenAI ↔ Anthropic)自动更新 Base URL |
 
 ## 每会话独立 vs 全局
 

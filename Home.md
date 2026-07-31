@@ -8,9 +8,11 @@ Welcome to the KinetAios wiki. This is the **feature manual** — for users who 
 
 ## What this is
 
-KinetAios is a local-first AI agent dashboard, cross-platform (Windows 11 + macOS). Run multiple sessions concurrently, stream answers, use shell/file/search/MCP tools, SQLite history + long-term memory, global hotkey, per-session model.
+KinetAios is a local-first AI agent dashboard, cross-platform (Windows 11 + macOS). Run multiple sessions concurrently, stream answers, use shell/file/search/MCP tools, SQLite history + long-term memory (FTS5 + embedding-based semantic recall), global hotkey, per-session model profiles, plugin system, multimodal input (image/voice/screenshot).
 
-Stack: **Electron + TypeScript**, **better-sqlite3 + FTS5**, **no frontend framework** (vanilla TS + HTML/CSS, bundled with esbuild).
+Stack: **Electron + TypeScript**, **better-sqlite3 + FTS5 + embeddings**, **no frontend framework** (vanilla TS + HTML/CSS, bundled with esbuild).
+
+**Current version: v1.6.0** (see [changelog](https://github.com/phinn/KinetAios/releases)).
 
 ## 30-second quickstart
 
@@ -30,19 +32,30 @@ See [[Getting-Started]] for details.
 | Feature | Entry | Wiki page |
 |---|---|---|
 | Three switchable engines (Direct / Claude Code / Codex) | Session header engine selector | [[Engines]] |
-| Direct engine internals | — | [[Direct-Engine]] |
-| 10 built-in tools + MCP | Auto-injected | [[Tools-and-MCP]] |
-| Long-term memory extraction & injection | 🧠 button | [[Long-Term-Memory]] |
+| Direct engine internals (ReAct loop, 12 tools) | — | [[Direct-Engine]] |
+| 12 built-in tools + MCP client & server | Auto-injected | [[Tools-and-MCP]] |
+| Plugin system (tools / slashCommands / panels / hooks) | ⋯ menu → Plugins | [[Plugins]] |
+| Built-in MCP Server (multi-machine collaboration) | ⚙ → Advanced → MCP Server | [[MCP-Server]] |
+| Multimodal (image / voice / screenshot) | Composer toolbar | [[Multimodal]] |
+| Town View (game-style agent visualization) | ⋯ menu → Town | [[Town-View]] |
+| Arena (multi-engine comparison dashboard) | ⋯ menu → Arena | [[Arena]] |
+| Session branching / cross-engine pipeline | `/branch` | [[Session-Branching]] |
+| Long-term memory (extraction + embedding recall) | 🧠 button | [[Long-Term-Memory]] |
 | Skills / Commands / Agents | `/` or ⚡ | [[Skills]] |
 | File browser + built-in browser + editor | 🌐 button / "Files" tab | [[Files-and-Preview]] |
 | Git status / history / file diff / commit show | "Git" tab | [[Git-Integration]] |
 | Project rules + project context | "Rules" tab / Workbench "Context" | [[Rules-and-Context]] |
 | Workbench (project card overview) | 📂 button | [[Workbench]] |
-| Settings (API / Behavior / Pricing / Interface / Memory) | ⚙ button | [[Settings]] |
+| Settings (API / Behavior / Pricing / Interface / Memory / MCP) | ⚙ button | [[Settings]] |
 | Global hotkey quick panel | `Ctrl/Cmd+Alt+Space` | [[Global-Hotkey]] |
 | Four-language switch | ⚙ → Interface → Language | [[i18n]] |
 | Architecture overview (main / preload / renderer) | — | [[Architecture]] |
 | Dev & packaging (typecheck / build / dist / CI) | — | [[Development]] |
+| Known issues & lessons learned | — | [[Issues-Summary]] |
+
+## Themes
+
+KinetAios ships with multiple themes: **Dark** (default), **Light**, **Aurora** (gradient), **Serene** (warm grey + rose gold), **Tahoe** (Liquid Glass, cool blue), **Sierra** (Liquid Glass, warm), **SEED** (Gundam SEED military HUD), **Craft** (Minecraft block pixel art). Switch via ⚙ → Interface → Theme.
 
 ## Conventions
 
