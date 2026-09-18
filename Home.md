@@ -8,11 +8,9 @@ Welcome to the KinetAios wiki. This is the **feature manual** — for users who 
 
 ## What this is
 
-KinetAios is a local-first AI agent dashboard, cross-platform (Windows 11 + macOS). Run multiple sessions concurrently, stream answers, use shell/file/search/MCP tools, SQLite history + long-term memory (FTS5 + embedding-based semantic recall), global hotkey, per-session model profiles, plugin system, multimodal input (image/voice/screenshot).
+KinetAios is a local-first AI agent dashboard, cross-platform (Windows 11 + macOS). Run multiple sessions concurrently, stream answers, use shell/file/search/MCP tools, SQLite history + long-term memory, global hotkey, per-session model.
 
-Stack: **Electron + TypeScript**, **better-sqlite3 + FTS5 + embeddings**, **no frontend framework** (vanilla TS + HTML/CSS, bundled with esbuild).
-
-**Current version: v1.6.0** (see [changelog](https://github.com/phinn/KinetAios/releases)).
+Stack: **Electron + TypeScript**, **better-sqlite3 + FTS5**, **no frontend framework** (vanilla TS + HTML/CSS, bundled with esbuild).
 
 ## 30-second quickstart
 
@@ -31,31 +29,33 @@ See [[Getting-Started]] for details.
 
 | Feature | Entry | Wiki page |
 |---|---|---|
-| Three switchable engines (Direct / Claude Code / Codex) | Session header engine selector | [[Engines]] |
-| Direct engine internals (ReAct loop, 12 tools) | — | [[Direct-Engine]] |
-| 12 built-in tools + MCP client & server | Auto-injected | [[Tools-and-MCP]] |
-| Plugin system (tools / slashCommands / panels / hooks) | ⋯ menu → Plugins | [[Plugins]] |
-| Built-in MCP Server (multi-machine collaboration) | ⚙ → Advanced → MCP Server | [[MCP-Server]] |
-| Multimodal (image / voice / screenshot) | Composer toolbar | [[Multimodal]] |
-| Town View (game-style agent visualization) | ⋯ menu → Town | [[Town-View]] |
-| Arena (multi-engine comparison dashboard) | ⋯ menu → Arena | [[Arena]] |
-| Session branching / cross-engine pipeline | `/branch` | [[Session-Branching]] |
-| Long-term memory (extraction + embedding recall) | 🧠 button | [[Long-Term-Memory]] |
-| Skills / Commands / Agents | `/` or ⚡ | [[Skills]] |
-| File browser + built-in browser + editor | 🌐 button / "Files" tab | [[Files-and-Preview]] |
+| Three Direct generations (V1 ReAct / V2 PEVJ / V3 intent router + DAG) | Session header engine selector | [[Engines]] · [[Choose-Engine]] |
+| V3 deep background jobs + node checkpoints (v3.8.0) | ⚙ → "Run complex tasks in background" | [[Engines]] |
+| Plugin engines v3 (any CLI agent as `plugin:<name>`, manifest-only) | Engine dropdown, after installing the plugin | [[Plugins]] |
+| Direct engine internals (ReAct, compaction, calibration) | — | [[Direct-Engine]] |
+| 30+ built-in tools + web_search/web_fetch | Auto-injected | [[Tools-and-MCP]] |
+| MCP client + MCP server (remote agent) | 🔌 button / config | [[Tools-and-MCP]] |
+| Long-term memory + memory graph | 🧠 button | [[Long-Term-Memory]] |
+| Plugin system v2.2 (tools/panels/hooks) | 🔌 Plugins button | [[Plugins]] |
+| Skills / Commands / Agents + built-in skills | `/` or ⚡ · Settings → Skills | [[Skills]] |
+| Pipeline (cross-engine orchestration) | Programmatic | [[Pipeline]] |
+| Session branching + export/import | Context menu / MCP | [[Session-Management]] |
+| Context inspector + compaction viz | Chat header inspector button | [[Direct-Engine]] |
+| File browser + multi-tab preview | 🌐 button / "Files" tab | [[Files-and-Preview]] |
 | Git status / history / file diff / commit show | "Git" tab | [[Git-Integration]] |
 | Project rules + project context | "Rules" tab / Workbench "Context" | [[Rules-and-Context]] |
 | Workbench (project card overview) | 📂 button | [[Workbench]] |
-| Settings (API / Behavior / Pricing / Interface / Memory / MCP) | ⚙ button | [[Settings]] |
+| Dashboard (cost/token analytics) | 📊 button | [[Dashboard]] |
+| Town view (remote node visualization) | 🏘️ button | [[Town]] |
+| Realtime voice chat (Doubao WS) | 🎤 in chat | [[Voice-Chat]] |
+| Multimodal (image + voice + screenshot) | 📎 / 🎤 / 📸 in chat | [[Multimodal]] |
+| Global search (all conversations) | `Ctrl/Cmd+K` | [[Global-Search]] |
+| Settings (10 tabs: Model / Appearance / Engine / Advanced / Security / Messaging / Plugins / Skills / Goal / Mesh) | ⚙ button | [[Settings]] |
 | Global hotkey quick panel | `Ctrl/Cmd+Alt+Space` | [[Global-Hotkey]] |
+| Feishu & WeCom bot integration | Settings → Messaging | [[Messaging-Bots]] |
 | Four-language switch | ⚙ → Interface → Language | [[i18n]] |
 | Architecture overview (main / preload / renderer) | — | [[Architecture]] |
 | Dev & packaging (typecheck / build / dist / CI) | — | [[Development]] |
-| Known issues & lessons learned | — | [[Issues-Summary]] |
-
-## Themes
-
-KinetAios ships with multiple themes: **Dark** (default), **Light**, **Aurora** (gradient), **Serene** (warm grey + rose gold), **Tahoe** (Liquid Glass, cool blue), **Sierra** (Liquid Glass, warm), **SEED** (Gundam SEED military HUD), **Craft** (Minecraft block pixel art). Switch via ⚙ → Interface → Theme.
 
 ## Conventions
 

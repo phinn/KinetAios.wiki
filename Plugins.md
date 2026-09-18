@@ -1,99 +1,70 @@
 > 🌐 Language: **English** | [中文](Plugins.zh-CN.md)
 
-# Plugins
+# Plugin Engines (SDK v3)
 
-KinetAios has a built-in plugin system (SDK v2.2) that lets you extend the app with custom tools, slash commands, system prompts, hooks, and full-screen panel views — all from a local directory.
+Since SDK v3, **any external CLI agent can be registered as a KinetAios engine** — zero JS code, one declarative `engine` field in `plugin.json`. The plugin's CLI gets its own entry in the engine dropdown as `plugin:<name>`, streaming tokens, tool events, session resume and cost tracking — everything the built-in CLI engines (Claude Code / Codex) get.
 
-## How plugins work
+This page is for **users** of plugin engines. For writing plugins in general (tools / slash commands / panels), see the dev SOP at [`KinetAiosPlugin.md`](../KinetAiosPlugin.md) in the repo root.
 
-Plugins live in `<userData>/plugins/<name>/`. Each plugin has a `plugin.json` manifest describing what it contributes. The loader scans this directory at startup and registers all enabled plugins.
+## Quick start
 
-- **Trust model**: same as VSCode extensions — full trust, no sandbox. Plugins run as local Node code.
-- **Hot reload**: not supported. Restart the app after modifying a plugin. You can call `invalidatePluginCache()` to force a reload.
-- **Engine scope**: each plugin declares which engines it supports (`engines` field, default `["direct"]`).
-- **Keyword injection** (v2.2): if a plugin declares `keywords`, its `systemPrompt` is only injected when the user's message matches a keyword — saving ~60% token usage.
+1. Drop a plugin folder into `<userData>/plugins/<name>/` (Settings → Plugins shows the exact path).
+2. The plugin's `plugin.json` declares an `engine` block (see below).
+3. Enable "CLI engines" in Settings → Behavior (plugin engines share the same toggle).
+4. Pick the engine from the session header dropdown — it appears as `plugin:<name>` with its label.
 
-## plugin.json schema
+The engine list **hot-rebuilds** after install / uninstall / enable / disable — no app restart. Conversations already running on an engine keep their old reference until they finish.
 
-```json
+## The `engine` spec
+
+```jsonc
 {
-  "name": "my-plugin",
+  "name": "my-agent",
   "version": "1.0.0",
-  "description": "Does something cool",
-  "author": "you",
-  "category": "office",
-  "icon": "icon.svg",
-  "engines": ["direct"],
-  "permissions": ["shell", "web_fetch"],
-  "keywords": ["spreadsheet", "csv"],
-  "tools": "index.js#tools",
-  "slashCommands": "./commands",
-  "systemPrompt": "./prompt.md",
-  "hooks": "index.js#onActivate",
-  "panel": "./panel.html",
-  "panelTitle": "My Panel",
-  "panelIcon": "panel-icon.svg"
+  "engine": {
+    "bin": "my-agent",                    // CLI name, resolved from PATH + common install dirs
+    "protocol": "plain",                  // ndjson | jsonl-claude | jsonl-codex | plain (default)
+    "args": ["--no-color"],               // argv prefix, before the prompt
+    "cwdFlags": ["-C", "{cwd}"],          // {cwd} placeholder = session working dir
+    "inject": "prompt",                   // prompt (default) | system
+    "resume": { "idField": "session_id", "resumeFlag": "--resume", "mode": "flag" },
+    "label": "My Agent"                   // display name in dropdown / NEXUS
+  }
 }
 ```
 
-### Fields
+### Protocol presets
 
-| Field | Required | Description |
+| protocol | wire format | for |
 |---|---|---|
-| `name` | ✅ v1 | Unique plugin identifier |
-| `version` | — | Semver |
-| `description` | — | Human-readable summary |
-| `category` | — | `office` / `dev` / `media` / `data` / `system` / `creative` / `education` / `misc` |
-| `icon` | — | SVG path (relative) |
-| `engines` | — | Which engines can use this plugin (default `["direct"]`) |
-| `permissions` | — | Declared (not enforced at runtime) |
-| `keywords` | — | v2.2 — keywords for on-demand systemPrompt injection |
-| `tools` | — | `entryPath#exportName` — tool functions |
-| `slashCommands` | — | Directory containing `*.md` files |
-| `systemPrompt` | — | File path injected into AI context |
-| `hooks` | — | `entryPath#onActivate` — called on plugin load |
-| `panel` | — | v2.1 — HTML file for full-screen panel view |
-| `panelTitle` / `panelIcon` | — | Panel metadata |
+| `ndjson` | one JSON object per line: `{"type":"token","text":..}`, `{"type":"tool",...}`, `{"type":"cost",...}`, `{"type":"done"}`, `{"type":"error","message":..}` | CLIs you write yourself |
+| `jsonl-claude` | `claude -p --output-format stream-json` compatible | claude-protocol agents |
+| `jsonl-codex` | `codex exec --json` compatible | codex-protocol agents |
+| `plain` | entire stdout is the answer text | ordinary CLIs (git, ripgrep wrappers, …) |
 
-## Contribution points
+### Session resume
 
-| Contribution | What it does | Where it appears |
-|---|---|---|
-| **tools** | Custom tool functions callable by the Direct engine | Auto-injected into ReAct loop |
-| **slashCommands** | Markdown templates triggered by `/` | Slash command menu |
-| **systemPrompt** | System prompt text injected into AI context | Only when keywords match (if set) |
-| **hooks** | `onActivate(api)` called when plugin loads | Background |
-| **panel** | Full-screen HTML panel in an iframe | Sidebar ⋯ menu + tab |
+- `resume.idField` names the event field carrying the session id (`sessionStarted` events). When the engine emits it, KinetAios stores the id in `conv.engineSessionId` and appends the resume args on the next turn.
+- `mode: "flag"` (default) → `--resume <id>`; `mode: "subcommand"` → `resumeFlag` is split on spaces and prepended, e.g. `"session resume"` → `my-agent session resume <id> <prompt>` (codex-style).
 
-## Built-in plugins
+### Context injection
 
-KinetAios ships with several built-in plugins (packed into the app via `extraResources`):
+- `inject: "prompt"` (default, codex-style): persona + project rules + memory are joined with `---` separators and prepended to the prompt.
+- `inject: "system"`: the block goes through `systemFlag` (default `--append-system-prompt`) as a separate argv pair — claude-style.
 
-| Plugin | Category | Description |
-|---|---|---|
-| `office-suite` | office | 15 office tools + 5 slash commands |
-| `cpp-learning` | education | C++ learning panel for kids |
-| `math-practice` | education | Math practice panel |
-| `low-altitude` | data | Low-altitude economy industry tools |
-| `brainstorm` | creative | Excalidraw-based whiteboard panel |
+## Behavior notes
 
-## Plugin management
+- **Windows `.cmd` shims** are routed through `shell: true` (same as claude/codex); real `.exe`/unix bins spawn directly. Abort kills the whole process tree (`taskkill /T /F`).
+- **plain protocol**: stderr is **split off** the answer stream; if the CLI exits non-zero, the last 8 stderr lines are appended to the error message. Exit code 0 with no terminal event = done.
+- **Invalid specs** (bad `protocol` value, missing `bin`, broken `resume`) — the engine is not registered; the plugin card in Settings shows a red badge with the exact reason (hover for details).
+- **Name collisions**: two plugins contributing the same engine name — the later one wins (same semantics as tool flattening).
+- A plugin that contributes an engine ignores the manifest `engines` field (the engine *is* the entry point).
 
-- **Enable/disable**: ⚙ → Plugins, or sidebar ⋯ menu → Plugins. Toggle per plugin.
-- **Install**: drag a folder into the plugins directory, or use the install API.
-- **Search**: filter by name/category in the plugin management panel.
-- **Details**: click a plugin card to see tools, commands, permissions, prompts, and file paths.
+## Built-in example
 
-## Development
+`plugins/examples/git-agent/` in the repo wraps plain `git` as an engine (`plain` protocol, `-C {cwd}` working dir). It's the reference for the whole chain: manifest → engine registry → dropdown → plain-protocol token stream.
 
-See [[Development]] for the full plugin development SOP. Key files:
+## Related
 
-- `src/main/plugins.ts` — loader, manifest types, install/uninstall/toggle
-- `src/preload/preload.ts` — `KinetAPI.pluginPanelsSnap()` etc.
-- `plugins/` — built-in plugin sources (dev mode loads from here)
-
-## Common issues
-
-- **Plugin not showing**: check `category` is registered (must be one of the known categories).
-- **Panel blank**: CSP blocks inline scripts — use iframe isolation (the panel loader handles this).
-- **Tools not callable**: ensure `engines` includes `"direct"` and the export name matches.
+- [[Engines]] — the built-in engines and the shared CliEngineAdapter skeleton
+- [`KinetAiosPlugin.md`](../KinetAiosPlugin.md) — full plugin dev SOP (categories, tools, slash commands, panels)

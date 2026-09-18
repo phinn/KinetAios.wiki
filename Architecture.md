@@ -89,13 +89,11 @@ Engines only emit events; `TaskManager` receives → `applyEvent` updates `Conve
 | `engines.ts` | `Engine` interface + three implementations + cross-platform CLI spawn |
 | `AgentLoop.ts` | Direct's ReAct loop + history compaction + reactive trim |
 | `glm.ts` | Provider + OpenAI/Anthropic dual-protocol SSE streaming + retry |
-| `tools.ts` | 11 built-in tools + cross-platform shell + dispatch_agent |
+| `tools.ts` | 10 built-in tools + cross-platform shell + dispatch_agent |
 | `mcp.ts` | MCP client (scan + stdio + reconnect) |
-| `mcp-server.ts` | MCP server (HTTP+SSE, run_agent, session export/import) |
 | `skills.ts` | skills / commands / agents / plugin scan |
-| `plugins.ts` | Plugin loader v2.2 (tools/slashCommands/panels/hooks) |
-| `store.ts` | better-sqlite3 + FTS5 schema + embeddings |
-| `settings.ts` | Config (encrypted API key, model profiles, embeddings, MCP, budget) |
+| `store.ts` | better-sqlite3 + FTS5 schema |
+| `settings.ts` | Config (encrypted API key persistence, language) |
 
 ## Renderer key modules
 
@@ -105,8 +103,6 @@ Engines only emit events; `TaskManager` receives → `applyEvent` updates `Conve
 | `quick.ts` | Global hotkey quick panel |
 | `dashboard.ts` | Standalone metrics window |
 | `files-pane.ts` | File tree + webview + editor (shared by standalone window & inline tab) |
-| `arena.ts` | Arena — multi-engine comparison dashboard |
-| `town.ts` | Town View — game-style isometric agent visualization |
 | `markdown.ts` | Minimal markdown renderer |
 | `i18n.ts` (shared) | Four-language string table + `t(lang, key, params)` |
 
@@ -114,7 +110,7 @@ Engines only emit events; `TaskManager` receives → `applyEvent` updates `Conve
 
 See `src/main/store.ts`. Three main tables:
 
-- **`conversations`** + **`turns`** — sessions and turns (turn body stored as JSON)
+- **`conversations`** + **`turns`** — sessions and turns (turn body stored as JSON). The `conversations` table includes `created_at` and `updated_at` columns; the latter is refreshed on every user message and engine reply, driving the sidebar's "sort by recent activity".
 - **`history`** — FTS5 virtual table, powers `recall_memory` full-text search
 - **`memories`** — extracted long-term facts (cross-session, cross-engine)
 

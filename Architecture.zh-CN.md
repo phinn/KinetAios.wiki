@@ -89,13 +89,11 @@ type AgentEvent =
 | `engines.ts` | `Engine` interface + 三实现 + 跨平台 CLI spawn |
 | `AgentLoop.ts` | Direct 的 ReAct loop + 历史压缩 + 反应式 trim |
 | `glm.ts` | Provider + OpenAI/Anthropic SSE 双协议流式 + 重试 |
-| `tools.ts` | 11 个内置工具 + 跨平台 shell + dispatch_agent |
+| `tools.ts` | 10 个内置工具 + 跨平台 shell + dispatch_agent |
 | `mcp.ts` | MCP client(扫描 + stdio + 重连) |
-| `mcp-server.ts` | MCP server(HTTP+SSE,run_agent,会话导出/导入) |
 | `skills.ts` | skills / commands / agents / plugin 扫描 |
-| `plugins.ts` | 插件加载器 v2.2(工具/斜杠命令/面板/钩子) |
-| `store.ts` | better-sqlite3 + FTS5 schema + embeddings |
-| `settings.ts` | 配置(API key 加密、模型配置档、embedding、MCP、预算) |
+| `store.ts` | better-sqlite3 + FTS5 schema |
+| `settings.ts` | 配置(API key 加密、语言) |
 
 ## Renderer 的关键模块
 
@@ -105,8 +103,6 @@ type AgentEvent =
 | `quick.ts` | 全局热键的快速面板 |
 | `dashboard.ts` | 独立 metrics 窗口 |
 | `files-pane.ts` | 文件树 + webview + 编辑器(独立窗口 & 内联 tab 共用) |
-| `arena.ts` | 竞技场 — 多引擎对比仪表盘 |
-| `town.ts` | 小镇视图 — 游戏风格等距 agent 可视化 |
 | `markdown.ts` | 极简 markdown 渲染器 |
 | `i18n.ts`(shared) | 四语言 string table + `t(lang, key, params)` |
 
@@ -114,7 +110,7 @@ type AgentEvent =
 
 详见 `src/main/store.ts`。三张主要表:
 
-- **`conversations`** + **`turns`** —— 会话与轮次(turn body 存为 JSON)
+- **`conversations`** + **`turns`** —— 会话与轮次(turn body 存为 JSON)。`conversations` 表含 `created_at` 和 `updated_at` 列,后者在每次用户发消息或引擎回复时更新,驱动侧栏"按最近活动排序"。
 - **`history`** —— FTS5 虚表,供 `recall_memory` 全文搜
 - **`memories`** —— 抽取出的长期事实(跨会话、跨引擎)
 

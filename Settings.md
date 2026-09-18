@@ -2,31 +2,33 @@
 
 # Settings
 
-Top-right **⚙** in the main window. Five sections.
+Top-right **⚙** in the main window. Two-column layout: vertical tab nav on the left (Model / Appearance / Engine / Advanced / Security / Messaging / Plugins / Skills / Goal Supervisor / Mesh), independently scrolling content on the right; narrow windows fall back to horizontal tabs. A search box filters across all panels. **Save / Test buttons are pinned to the bottom** of the content pane — visible from any tab; the save button lights a dot when there are unsaved changes.
 
-## API
+## Model
 
 | Field | Description |
 |---|---|
 | Provider protocol | `OpenAI-compatible` / `Anthropic`. Determines whether requests go to `/chat/completions` or `/v1/messages` |
-| Base URL | Endpoint root. Preset buttons: GLM Zhipu / DeepSeek / OpenAI / Anthropic |
+| Base URL | Endpoint root. Preset buttons: GLM Zhipu / DeepSeek / OrcaRouter / OpenAI / Anthropic |
 | Model | Default model. e.g. `glm-4.6` / `claude-sonnet-4-6` / `gpt-4o`. Can be overridden per session |
 | API Key | Encrypted via safeStorage (macOS Keychain / Windows DPAPI). Plaintext never goes into settings.json |
 | **Test connection** | Sends a minimal request to verify. **Always test before saving** |
+| **Add model (v3.7.3+)** | Model profile editing moved into a centered modal: profile name / key / URL / models / protocol / reasoning / pricing / balance check, with built-in test connection. Saved profiles appear in the list immediately |
+| Zhipu balance | One-click query of the remaining balance for GLM keys |
 
 `AppSettings.apiKey` is encrypted via `safeStorage.encryptString`, stored as `apiKeyEnc` in `userData/settings.json`.
 
-## Behavior
+## Engine / Behavior (Advanced)
 
 | Field | Description |
 |---|---|
 | Shell approval | `always` (default, modal every time) / `never` (auto-allow, use with caution) |
 | Sandbox (Claude Code / Codex) | `readOnly` / `workspaceWrite` / `fullAccess`. Maps to `--permission-mode` (CC) / `-s` (Codex) |
 | Plan mode | On → engine is read-only (CC goes `plan` mode, Codex goes `read-only`) |
-| Enable CLI engines | Off by default. When on, scans PATH for `claude` / `codex` and adds them to the engine dropdown |
-| Max turns | Direct engine ReAct loop limit (default 50, 0 = unlimited) |
-| Voice input | Toggle voice input (VAD-based, default off). When on, 🎤 button appears in composer |
-| Close button behavior | `quit` / `minimize` (default) / `tray` |
+| CLI engine plugins | Claude Code / Codex are **plugin-gated** — enable them in ⚙ → Plugins to add them to the engine dropdown |
+| **Run complex tasks in background (V3)** (v3.8.0+) | On (default) → tasks V3 grades as `deep` submit to the JobManager; the session unlocks immediately and the result backfills when done. Off → synchronous wait |
+| Computer Use background mode | Mouse/keyboard events are delivered to the target window in the background — your real cursor and focus never move (full support on Windows) |
+| Window close behavior | Quit / minimize / tray |
 
 ## Pricing
 
@@ -42,12 +44,9 @@ Top-right **⚙** in the main window. Five sections.
 | Field | Description |
 |---|---|
 | Language | English / 简体中文 / 繁體中文 / 日本語. **Live switch** (no restart) |
-| Theme | dark (default) / light / aurora / serene / tahoe / sierra / seed / craft. **Live preview** |
-| Town style | `classic` / `minecraft` — Town View visual style |
-| Embedding API | Independent embedding endpoint (Base URL / API Key / Model). Defaults to main API. Ollama auto-switches to `nomic-embed-text` |
-| Budget | Cost budget: per-session limit + daily limit (optional, off by default) |
+| Theme | dark (default) / light. **Live preview** (no flicker when toggling back and forth) |
 
-i18n internals: [[i18n]]. Embedding details: [[Long-Term-Memory]].
+i18n internals: [[i18n]].
 
 ## Long-term memory
 
@@ -58,27 +57,23 @@ i18n internals: [[i18n]]. Embedding details: [[Long-Term-Memory]].
 
 Good for machine migration, backup, sharing across providers. See [[Long-Term-Memory]].
 
-## MCP Server (Advanced)
+## Skills (v3.7.2+)
+
+The Skills tab aggregates every skill / command / agent from all sources — Claude Code, Codex, plugin-contributed, and the app's own **built-in skills** (read-only, shipped with the app; the first one, `data-analysis`, ports the V3 analysis discipline). Search, view, and edit user-level source files directly; plugin/built-in skills are read-only. Changes take effect immediately. See [[Skills]].
+
+## Messaging
+
+Configure Feishu and WeCom bot integrations. See [[Messaging-Bots]] for full details.
 
 | Field | Description |
 |---|---|
-| Enabled | Toggle the built-in MCP server (default off) |
-| Port | Listen port (default 18109) |
-| Token | Auth token (generate via button) |
-| Remote servers | List of remote MCP servers to connect to as client |
-
-See [[MCP-Server]] for the full MCP server documentation.
-
-## Model profiles
-
-Multiple complete LLM configurations (provider/URL/model/key) can be saved as **profiles**. Switch between them via the chat header dropdown. Each session remembers its active profile.
-
-| Feature | Description |
-|---|---|
-| Create profile | ⚙ → API → Save as new profile |
-| Edit profile | ⚙ → API → Edit existing profile |
-| Switch profile | Chat header dropdown (per-session) |
-| Protocol auto-link | Switching provider (Zhipu OpenAI ↔ Anthropic) auto-updates Base URL |
+| Feishu — Enabled | Toggle Feishu bot connection |
+| Feishu — App ID / Secret | Credentials from Feishu Developer Console |
+| WeCom — Enabled | Toggle WeCom bot connection |
+| WeCom — Bot ID / Secret | Credentials from WeCom developer portal |
+| Engine | Which agent engine handles IM messages |
+| Stream reply | Send "thinking" placeholder first, then replace with answer |
+| Default cwd | Working directory for agent tools |
 
 ## Per-session vs global
 

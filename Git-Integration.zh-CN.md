@@ -109,26 +109,9 @@ diff 视图顶部有 **← 历史** 按钮,点回 history 列表。
 
 切会话(不同 cwd)→ 自动重抓。tab 切走再切回 → 用已有 snapshot(不重抓)。
 
-## 操作命令菜单(v1.6.0+)
-
-Git tab 现在包含一个**命令菜单**,支持常用 git 操作:
-
-| 操作 | 说明 |
-|---|---|
-| Stage all | `git add -A` |
-| Unstage all | `git reset` |
-| Commit | 弹出输入框填 commit message,然后 `git commit -m` |
-| Pull | `git pull` |
-| Push | `git push` |
-| Fetch | `git fetch` |
-| Stash | `git stash` |
-| Discard | `git checkout -- .`(丢弃所有 working tree 改动) |
-
-这些走 `shell` 工具执行,可能触发 shell 确认 modal(取决于 `approval` 设置)。
-
 ## 限制
 
-- ~~**只读**:这里不能 stage / commit / push~~ — v1.6.0+ 已支持操作命令菜单
+- **只读**:这里不能 stage / commit / push。要操作 git → 用聊天框让 agent 调 `shell` 工具,或开 Files 窗口走系统 git GUI
 - **不支持 submodule / worktree 视图**:只看当前仓库根
 - **commit log 固定 20 条**:不看完整 history(改 main 进程 `git log -20` 改数字)
 - **diff 不支持二进制**:图片改、音频改等只显示「Binary files differ」

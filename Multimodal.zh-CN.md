@@ -1,64 +1,69 @@
-> 🌐 Language: [English](Multimodal) | **中文**
+> 🌐 Language: [English](Multimodal.md) | **中文**
 
-# 多模态(图片 / 语音 / 截图)
+# 多模态(图片 + 语音 + 截图)
 
-KinetAios 支持多模态输入:**图片附件**、**语音输入**和**区域截图**。无需打字即可发送视觉信息给 AI。
+Direct 引擎支持多模态输入:**图片**、**语音转写**和**区域截图**。
 
 ## 图片输入
 
-- **附件**:点击输入栏的 📎 按钮选择图片文件(支持多选)。
-- **粘贴**:`Ctrl/Cmd+V` 直接粘贴剪贴板图片。
-- **拖放**:把图片文件拖入输入区域。
-- 图片以 base64 发送给模型(需模型支持视觉)。
-- Base64 图片块在用户消息气泡中隐藏(避免刷屏)。
+输入框 📎 按钮(或拖放 / 粘贴):
 
-## 语音输入
+- 选一张或多张图片(PNG / JPG / GIF / WebP)。
+- 大图片原样发送(客户端不做缩放 —— `ponytail:` MVP)。
+- 图片以特殊标记注入 prompt:`\x00IMAGES[{name, dataUrl}]\x00`。
+- Direct 引擎的 `AgentLoop` 解析此标记,转为 **OpenAI `image_url` content parts**(OpenAI 兼容 provider)或 **Anthropic base64 `image` blocks**(Anthropic)。
+- `dropTransient()` 在持久化到 `directHistory` 前剥离 base64 数据 —— 保持 SQLite 小体积。
 
-- **开关**:⚙ → 行为 → 语音输入(默认关闭)。
-- **原理**:使用 VAD(语音活动检测)——不依赖 Web Speech API。`MediaRecorder` 录音,再由 API 转写成文字。
-- **自动发送**:开启 `voiceAutoSend` 后,停止说话后转写文字自动发送。
-- 点击输入栏的 🎤 按钮开始/停止录音。
+```
+用户输入:"这个 UI 有什么问题?"
+        + 附加 screenshot.png
+           ↓
+发送 prompt:"这个 UI 有什么问题?\x00IMAGES[{"name":"screenshot.png","dataUrl":"data:image/png;base64,..."}]\x00"
+           ↓
+Provider 收到:[{type:"text", text:"这个 UI 有什么问题?"},
+               {type:"image_url", image_url:{url:"data:image/png;base64,..."}}]
+```
 
-### 常见问题
+## 语音输入(Whisper 转写)
 
-- **麦克风权限被拒**:首次点 🎤 时,系统会弹出麦克风权限请求,需允许。
-- **无法转写**:检查网络连接(转写走 API,非本地)。
-- **Web Speech API 问题**:因浏览器兼容性问题,已从 Web Speech API 改为 VAD 方案。
+输入框 🎤 按钮:
 
-## 区域截图
+1. 点击 → 开始录音(browser MediaRecorder API)。
+2. 再点 → 停止 → 音频编码为 base64。
+3. 发送到 **OpenAI Whisper API**(`whisper-1` 模型)转写。
+4. 转写文本填入输入框。
+5. 需要 OpenAI 兼容端点(Whisper 是 OpenAI 专有)。
 
-- **截图**:点击输入栏的 📷 按钮(如果可见——某些版本因 bug 隐藏;见 [[Issues-Summary]])。
-- **拖拽选区**:在屏幕上拖拽画选区矩形。选区裁剪为 base64 图片。
-- **遮罩**:截图时半透明遮罩覆盖全屏。`mousemove`/`mouseup` 绑定到 `document` 防止事件泄漏。
-- 截图后焦点自动回到输入框。
+> **实时语音对话**(双向、自然 TTS、Agent 工具执行)请看 [[Voice-Chat]]。
 
-### 工作流程
+**TTS(文本转语音)**:
 
-1. `desktopCapturer.getSources()` 抓取屏幕。
-2. 全屏遮罩(`div`)显示在所有窗口之上。
-3. 用户拖拽选择区域。
-4. 从完整截图中裁剪选区。
-5. Base64 图片作为附件插入输入框。
+- 回答可通过系统 `speechSynthesis` API 朗读。
+- 从文本自动检测语言(中文 vs 英文)。
+- 朗读前剥离 markdown(代码块、链接、格式)。
+- 每次朗读 2000 字截断。
 
-### CSP 说明
+## 截图
 
-CSP 必须允许 `data:` 和 `blob:` 在 `img-src` 中,base64 截图才能显示。这在 `index.html` 的 Content-Security-Policy meta 标签中配置。
+聊天区 📸 按钮:
 
-## Visual Inspector
+1. 点击 → 全屏 overlay 出现(半透明深色层)。
+2. 拖拽选择矩形区域。
+3. 释放 → 选区从屏幕截图中裁剪。
+4. 裁剪的图片作为附件注入 prompt。
+5. 如果选区任一维度 < 5px,截图自动取消(视为点击而非拖拽)。
 
-与截图相关但不同:**Visual Inspector** 可以在预览面板中圈选元素,发送给 AI 修改代码。
+overlay 的鼠标事件绑定到 `document`(不是 overlay 元素),防止监听器泄漏并确保 overlay 外的 mouseup 也能捕获。
 
-- **激活**:打开预览 tab,点击检查按钮。
-- **点击元素**:在预览中点击任意元素选中。
-- **发送给 AI**:选中元素的 HTML + 上下文作为 prompt 发送。
-- **ESC**:取消检查模式。
+## 平台说明
 
-详见 [[Files-and-Preview]] 的预览面板。
+- 图片多模态需要支持 vision 的 provider(GLM-4V、GPT-4o、Claude 3.5 等)。
+- 语音转写需要在配置的端点上有 `whisper-1` 模型访问权限。
+- 截图使用 Electron 的 desktopCapturer + canvas 裁剪。
+- Claude Code 和 Codex 引擎**不支持**应用内多模态 —— 用它们各自的原生能力。
 
-## 源文件
+## 关键源文件
 
-| 文件 | 作用 |
-|---|---|
-| `src/renderer/app.ts` | 输入栏按钮、图片/语音/截图处理 |
-| `src/main/main.ts` | `desktopCapturer`、截图 IPC 处理 |
-| `src/renderer/styles.css` | 遮罩、附件行、输入栏样式 |
+- `src/main/AgentLoop.ts` —— `\x00IMAGES[...]\x00` 标记解析 → ContentPart[]
+- `src/main/glm.ts` —— `image_url`(OpenAI)↔ base64 `image`(Anthropic)转换;`dropTransient()`
+- `src/renderer/app.ts` —— `wireVoice()`(录音 + Whisper)、`wireScreenshot()`(overlay + 裁剪)、文件附件处理

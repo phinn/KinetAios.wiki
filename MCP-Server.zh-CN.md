@@ -1,73 +1,85 @@
-> 🌐 Language: [English](MCP-Server) | **中文**
+> 🌐 Language: [English](MCP-Server.md) | **中文**
 
-# MCP Server(多机协作)
+# MCP Server
 
-KinetAios 内置 **MCP (Model Context Protocol) 服务端**,可将本机 agent 暴露给远程机器调用。这实现了多机协作:一台机器运行 KinetAios 作为"agent 主机",其他机器(或任意 MCP 客户端)可以远程调用其工具。
+KinetAios 内置 **MCP (Model Context Protocol) Server** —— 一个 HTTP+SSE 端点,把你的本地 agent 暴露给远程机器。其他 KinetAios 实例(或任何 MCP 兼容客户端)可以调用 `run_agent` 在你的机器上跑任务,拥有完整工具权限。
+
+这是 [[Town]] 远程协作功能的基础。
 
 ## 工作原理
 
-MCP 服务端(`src/main/mcp-server.ts`)实现 JSON-RPC 2.0,通过 HTTP POST + SSE(Server-Sent Events)流式传输。绑定 `0.0.0.0`(局域网可达),端口可配。
+```
+远程机器                                 你的机器(MCP Server)
+     │                                            │
+     │  POST /mcp  (JSON-RPC over HTTP)           │
+     │  Authorization: Bearer <token>             │
+     │ ─────────────────────────────────────────> │
+     │                                            │  → run_agent(prompt, cwd, engine)
+     │                                            │  → TaskManager 分发到引擎
+     │                                            │  → 流式推送 AgentEvent
+     │  <── SSE: data: {type:"token",...} ──────  │
+     │  <── SSE: data: {type:"tool",...}  ──────  │
+     │  <── SSE: data: {type:"done"}     ──────  │
+     │                                            │
+```
 
-- **协议**:MCP JSON-RPC 2.0
-- **传输**:HTTP POST(`Accept: text/event-stream` 触发 SSE 响应)+ 可选 SSE 长连接 GET
-- **认证**:每请求验 token(`settings.localMcpServer.token`)
-- **会话**:单 session 模式(不做多 session 管理,不做 resources/prompts——只暴露 tools)
+## 配置
+
+在 **⚙ 设置 → 行为**:
+
+| 设置 | 说明 |
+|---|---|
+| MCP Server 启用 | 开关 HTTP 监听 |
+| 端口 | 默认 `0`(随机)→ 启动后状态栏显示实际端口 |
+| Token | 自动生成;所有请求必须携带 |
+
+服务端绑定 `0.0.0.0`(局域网可访问)。Token 在服务运行时显示在状态栏。
+
+## 鉴权
+
+- **Bearer token** 放在 `Authorization` 头(通过 HMAC-SHA256 归一化后恒定时间比较 —— 无长度时序泄漏)。
+- SSE 端点**拒绝 URL 参数传 token**(防止被代理/CDN 日志记录)。
+- 每条连接 5 分钟空闲超时。
 
 ## 端点
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| `POST` | `/mcp` | JSON-RPC 请求。带 `Accept: text/event-stream` 则响应走 SSE 流。 |
-| `GET` | `/mcp` | SSE 长连接(可选) |
-| `DELETE` | `/mcp` | 关闭 session |
+| `POST` | `/mcp` | JSON-RPC:`tools/list`、`tools/call`(`run_agent` 返回 SSE 流) |
+| `GET` | `/mcp` | SSE 事件流(实时 agent 事件,只读) |
+| `GET` | `/` | 健康检查:`{ ok: true, server, mcp: true }` |
 
-## 暴露的工具
+## `run_agent` 工具
 
-服务端暴露全部 12 个内置工具(通过 `toolToMcp()` 转换)+ 三个远程 Agent 专用工具:
+主要的远程工具。接受:
 
-| 工具 | 说明 |
-|---|---|
-| `run_agent` | 远程机器传入 prompt → 本机起完整 `AgentLoop` 自主执行,拥有全部工具但**排除 `dispatch_agent`**(防远程递归)。5 分钟超时。 |
-| `export_session` | 序列化会话状态(turns + directHistory + engine + cwd)用于任务交接。 |
-| `import_session` | 反序列化并恢复之前导出的会话。 |
-
-### `run_agent` 安全限制
-
-- 远程 agent 强制 `workspaceWrite` 沙箱级别,即使本机设置是 `fullAccess`。
-- 每次调用 5 分钟超时。
-- 排除 `dispatch_agent` 防止递归远程调用。
-
-## 配置
-
-在 ⚙ → 高级 → MCP Server:
-
-| 设置 | 默认值 | 说明 |
-|---|---|---|
-| `enabled` | `false` | 开关 MCP 服务端 |
-| `port` | `18109` | 监听端口 |
-| `token` | `''` | 认证 token(点「生成 Token」按钮) |
-
-远程 MCP 服务端列表(本机作为**客户端**连接其他机器)在 `remoteMcpServers[]` 中配置。
-
-## 使用场景
-
-1. **远程 agent 执行**:机器 A(笔记本)调用机器 B(带 GPU 的台式机)跑重型 agent 任务。
-2. **会话交接**:从机器 A 导出会话,导入到机器 B 继续。
-3. **第三方 MCP 客户端**:任何 MCP 兼容客户端都可调用你的 KinetAios 工具。
-4. **状态可视化**:远程 agent 工作时,本机显示状态条。
-
-## 架构
-
-```
-远程机器(MCP 客户端)
-    │
-    │ HTTP POST /mcp  (JSON-RPC, token 认证)
-    ▼
-主机(KinetAios MCP Server)
-    │
-    ├── run_agent → AgentLoop(完整 ReAct,5 分钟超时,无 dispatch_agent)
-    ├── export_session → 序列化 turns + history
-    └── import_session → 反序列化 + 恢复
+```json
+{
+  "prompt": "修复 src/utils.test.ts 里的失败测试",
+  "cwd": "/home/user/project",
+  "engine": "direct",
+  "model": "glm-4.6"
+}
 ```
 
-另见:[[Tools-and-MCP]](MCP 客户端侧)、[[Architecture]](IPC 流程)。
+返回 SSE 流,推送 `AgentEvent`(`token`、`tool`、`cost`、`status`、`done`、`error`)—— 与内部使用的统一事件联合类型一致。
+
+## 其他暴露的工具
+
+- `list_conversations` —— 列出本地会话
+- `export_session` —— 序列化会话用于交接(自动脱敏 API key/密码)
+- `import_session` —— 反序列化会话(验证消息结构、role 白名单、长度限制)
+- `sync_memories` —— 在机器间推送/拉取长期记忆(按 content 去重)
+- `search_history` —— FTS5 全文搜索所有会话
+
+## 安全
+
+- **导出脱敏**:`exportSession` 在序列化前剥离匹配常见模式的 API key、密码和 token(`sk-...`、`api_key=...` 等)。
+- **导入验证**:`importSession` 验证消息 role(白名单:system/user/assistant/tool)、content 类型,并强制长度限制(500 条消息、每条 50K 字符)。
+- **僵尸连接清理**:SSE 连接追踪 backpressure;连续 3 次 write 失败 → destroy + 移出活跃列表。
+
+## 关键源文件
+
+- `src/main/mcp-server.ts` —— HTTP 服务、SSE 流、工具分派、鉴权
+- `src/main/TaskManager.ts` —— `runAgent`、`exportSession`、`importSession`、`syncMemories`
+- `src/shared/types.ts` —— `AgentEvent` 联合类型、`McpTool` 类型

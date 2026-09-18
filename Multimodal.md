@@ -1,64 +1,69 @@
 > 🌐 Language: **English** | [中文](Multimodal.zh-CN.md)
 
-# Multimodal (Image / Voice / Screenshot)
+# Multimodal (Image + Voice + Screenshot)
 
-KinetAios supports multimodal input: **image attachment**, **voice input**, and **regional screenshot**. These let you send visual context to the AI without typing.
+Direct engine supports multimodal input: **images**, **voice transcription**, and **region screenshots**.
 
 ## Image input
 
-- **Attach**: click the 📎 button in the composer toolbar to select image files (multi-select supported).
-- **Paste**: `Ctrl/Cmd+V` to paste clipboard images directly.
-- **Drag-drop**: drag image files into the composer area.
-- Images are sent as base64 to the model (if the model supports vision).
-- Base64 image blocks are hidden from the user's message bubble (to avoid cluttering the chat).
+📎 button in the composer (or drag-drop / paste):
 
-## Voice input
+- Select one or more images (PNG / JPG / GIF / WebP).
+- Large images are sent as-is (no client-side resize — `ponytail:` MVP).
+- Images are injected into the prompt as a special marker: `\x00IMAGES[{name, dataUrl}]\x00`.
+- The Direct engine's `AgentLoop` parses this marker and converts to **OpenAI `image_url` content parts** (for OpenAI-compatible providers) or **Anthropic base64 `image` blocks** (for Anthropic).
+- `dropTransient()` strips base64 data before persisting to `directHistory` — keeps SQLite small.
 
-- **Toggle**: ⚙ → Behavior → Voice Input (default: off).
-- **How it works**: uses VAD (Voice Activity Detection) — not Web Speech API. The `MediaRecorder` captures audio, then an API transcribes it to text.
-- **Auto-send**: when enabled (`voiceAutoSend`), transcribed text is sent automatically after you stop speaking.
-- Click the 🎤 button in the composer toolbar to start/stop recording.
+```
+User types: "What's wrong with this UI?"
+           + attaches screenshot.png
+           ↓
+Prompt sent: "What's wrong with this UI?\x00IMAGES[{"name":"screenshot.png","dataUrl":"data:image/png;base64,..."}]\x00"
+           ↓
+Provider receives: [{type:"text", text:"What's wrong with this UI?"},
+                    {type:"image_url", image_url:{url:"data:image/png;base64,..."}}]
+```
 
-### Troubleshooting
+## Voice input (Whisper transcription)
 
-- **Mic permission denied**: the first time you click 🎤, the OS will prompt for microphone access. Grant it.
-- **No transcription**: check your internet connection (transcription is API-based, not local).
-- **Web Speech API issues**: we switched away from Web Speech API to VAD because of browser compatibility issues.
+🎤 button in the composer:
 
-## Regional screenshot
+1. Click → starts recording (browser MediaRecorder API).
+2. Click again → stops → audio encoded as base64.
+3. Sent to **OpenAI Whisper API** (`whisper-1` model) for transcription.
+4. Transcribed text fills the composer input.
+5. Requires an OpenAI-compatible endpoint (Whisper is OpenAI-only).
 
-- **Capture**: click the 📷 button in the composer toolbar (if visible — may be hidden in some versions due to bugs; see [[Issues-Summary]]).
-- **Drag-select**: drag to draw a selection rectangle on screen. The selected region is captured as a base64 image.
-- **Overlay**: a semi-transparent overlay covers the screen during selection. `mousemove`/`mouseup` are bound to `document` to prevent event leakage.
-- After capture, focus returns to the composer automatically.
+> **For realtime voice conversation** (bidirectional, natural TTS, Agent tool execution), see [[Voice-Chat]].
 
-### How it works
+**TTS (Text-to-Speech)**:
 
-1. `desktopCapturer.getSources()` grabs the screen.
-2. A full-screen overlay (`div`) is shown on top of all windows.
-3. User drags to select a region.
-4. The region is cropped from the full screenshot.
-5. Base64 image is inserted into the composer as an attachment.
+- Answers can be read aloud via the system `speechSynthesis` API.
+- Auto-detects language (Chinese vs English) from the text.
+- Strips markdown before reading (code blocks, links, formatting).
+- 2000-character limit per utterance.
 
-### CSP note
+## Screenshot
 
-CSP must allow `data:` and `blob:` in `img-src` for base64 screenshots to display. This is configured in `index.html`'s Content-Security-Policy meta tag.
+📸 button in the chat area:
 
-## Visual Inspector
+1. Click → a full-screen overlay appears (semi-transparent dark layer).
+2. Drag to select a rectangular region.
+3. Release → the selected region is cropped from the screen capture.
+4. Cropped image is injected into the prompt as an image attachment.
+5. If selection is < 5px in either dimension, the screenshot is auto-cancelled (treat as a click, not a drag).
 
-Related to but distinct from screenshot: **Visual Inspector** lets you click on elements in the preview panel and send them to the AI for code modification.
+The overlay uses mouse events bound to `document` (not the overlay element) to prevent listener leaks and ensure mouseup is captured even outside the overlay.
 
-- **Activate**: open the preview tab, click the inspect button.
-- **Click elements**: click any element in the preview to select it.
-- **Send to AI**: the selected element's HTML + context is sent as a prompt.
-- **ESC**: cancel inspection mode.
+## Platform notes
 
-See [[Files-and-Preview]] for more on the preview panel.
+- Image multimodal requires a provider that supports vision (GLM-4V, GPT-4o, Claude 3.5, etc.).
+- Voice transcription requires `whisper-1` model access on the configured endpoint.
+- Screenshots use Electron's desktopCapturer + canvas cropping.
+- Claude Code and Codex engines do **not** support in-app multimodal — use their native capabilities instead.
 
-## Source files
+## Key source files
 
-| File | Purpose |
-|---|---|
-| `src/renderer/app.ts` | Composer toolbar buttons, image/voice/screenshot handlers |
-| `src/main/main.ts` | `desktopCapturer`, IPC handlers for screenshot |
-| `src/renderer/styles.css` | Overlay, attach-row, composer styles |
+- `src/main/AgentLoop.ts` — `\x00IMAGES[...]\x00` marker parsing → ContentPart[]
+- `src/main/glm.ts` — `image_url` (OpenAI) ↔ base64 `image` (Anthropic) conversion; `dropTransient()`
+- `src/renderer/app.ts` — `wireVoice()` (recording + Whisper), `wireScreenshot()` (overlay + crop), file attachment handling
